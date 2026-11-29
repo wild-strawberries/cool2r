@@ -1,6 +1,6 @@
 // Cool2r service worker: makes the app installable and playable offline after a first visit.
 // Bump VERSION whenever you publish changes so phones pick up the new files.
-const VERSION = 'cool2r-v1';
+const VERSION = 'cool2r-v2';
 const PRECACHE = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'geography/', 'geography/index.html', 'geography/game-data.json',

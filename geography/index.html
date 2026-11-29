@@ -311,6 +311,11 @@ button { cursor: pointer; }
         <div class="label" id="lbl-region">Play area</div>
         <div class="chips" id="regions" role="group" aria-labelledby="lbl-region"></div>
       </div>
+      <div class="group">
+        <div class="label" id="lbl-level">Difficulty</div>
+        <div class="chips" id="levels" role="group" aria-labelledby="lbl-level"></div>
+        <p class="hint" id="level-hint"></p>
+      </div>
       <div class="row2">
         <div class="group">
           <div class="label" id="lbl-style">Answers</div>
@@ -319,11 +324,6 @@ button { cursor: pointer; }
             <button type="button" id="style-type" data-v="type">Type the answer</button>
           </div></div>
           <p class="hint" id="style-hint"></p>
-        </div>
-        <div class="group">
-          <div class="label">Countries</div>
-          <label class="toggle"><input type="checkbox" id="terr"> Include territories</label>
-          <p class="hint">Off: the 199 sovereign states. On: also places like Greenland, Puerto Rico and Hong Kong.</p>
         </div>
       </div>
       <div class="startbar">
@@ -415,6 +415,15 @@ const MODES = [
 ];
 const REGIONS = ['World', 'Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
 const ROUND = 15;
+const LEVELS = [
+  { id: 'easy', title: 'Easy', desc: 'The best-known countries: big, populous or famous.' },
+  { id: 'medium', title: 'Medium', desc: 'Well-known and fairly well-known countries.' },
+  { id: 'hard', title: 'Hard', desc: 'All countries except the easiest ones.' },
+  { id: 'expert', title: 'Expert', desc: 'The least-known countries plus territories like Aruba, Réunion or the Faroe Islands.', terr: true },
+  { id: 'continental', title: 'Continental', desc: 'Countries on the mainland, no island nations.' },
+  { id: 'islands', title: 'Islands', desc: 'Island nations and island territories, from Japan to Tuvalu.', terr: true },
+  { id: 'all', title: 'All', desc: 'Every country and territory.', terr: true },
+];
 const ICONS = {
   mapq: '<rect x="4" y="8" width="36" height="28" rx="3" fill="var(--sea)"/><path d="M10 26c3-6 7-9 12-8s6-4 9-5 4 6 1 9-8 2-11 6-8 3-11-2z" fill="var(--accent)" stroke="var(--ink)" stroke-width="1.4"/>',
   pin: '<rect x="4" y="8" width="36" height="28" rx="3" fill="var(--sea)"/><path d="M22 12c-4.4 0-8 3.4-8 7.6 0 5.6 8 13.4 8 13.4s8-7.8 8-13.4c0-4.2-3.6-7.6-8-7.6z" fill="var(--accent)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="22" cy="19.6" r="2.6" fill="var(--panel)"/>',
@@ -465,16 +474,34 @@ async function loadMap(region) {
 }
 
 // ---------------------------------------------------------------- settings
-const settings = Object.assign({ mode: 'map-name', region: 'World', style: 'choice', terr: false }, store.get('settings', {}));
+const settings = Object.assign({ mode: 'map-name', region: 'World', style: 'choice', level: 'medium' }, store.get('settings', {}));
+if (!LEVELS.some(l => l.id === settings.level)) settings.level = 'medium';
 if (!MODES.some(m => m.id === settings.mode)) settings.mode = 'map-name';
 if (!REGIONS.includes(settings.region)) settings.region = 'World';
 
 function modeOf(id) { return MODES.find(m => m.id === id); }
 
-function eligible(mode, region, terr, mapData) {
+function levelOf(id) { return LEVELS.find(l => l.id === id); }
+// Countries in an area for a difficulty level. Easy/medium/hard/expert use the fame ranking
+// within the area, with at least 15 places so a full round is possible where the area allows.
+function levelSet(region, level) {
+  const area = DATA.filter(c => region === 'World' || c.continent === region);
+  const sov = area.filter(c => c.sovereign).sort((a, b) => b.fame - a.fame);
+  const n = sov.length, size = f => Math.min(n, Math.max(ROUND, Math.round(f * n)));
+  let out;
+  if (level === 'easy') out = sov.slice(0, size(.3));
+  else if (level === 'medium') out = sov.slice(0, size(.6));
+  else if (level === 'hard') out = sov.slice(n - size(.7));
+  else if (level === 'expert') out = [...sov.slice(n - size(.35)), ...area.filter(c => !c.sovereign)];
+  else if (level === 'continental') out = sov.filter(c => !c.island);
+  else if (level === 'islands') out = area.filter(c => c.island);
+  else out = area;
+  return new Set(out.map(c => c.iso3));
+}
+function eligible(mode, region, level, mapData) {
+  const set = levelSet(region, level);
   return DATA.filter(c => {
-    if (region !== 'World' && c.continent !== region) return false;
-    if (!c.sovereign && !terr) return false;
+    if (!set.has(c.iso3)) return false;
     if (mode.capital && !c.capitals.length) return false;
     if ((mode.flag || mode.flagpick) && !c.flag) return false;
     if (mode.map && mapData && !mapData.meta[c.iso3]) return false;
@@ -489,7 +516,7 @@ function renderSetup() {
       <svg viewBox="0 0 44 44" aria-hidden="true">${ICONS[m.icon]}</svg>
       <b>${m.title}</b><small>${m.desc}</small>
     </button>`).join('');
-  const counts = r => DATA.filter(c => (r === 'World' || c.continent === r) && (c.sovereign || settings.terr)).length;
+  const counts = r => levelSet(r, settings.level).size;
   $('regions').innerHTML = REGIONS.map(r => `
     <button type="button" class="chip" id="region-${slug(r)}" data-r="${r}" aria-pressed="${r === settings.region}">${r}<em>${counts(r)}</em></button>`).join('');
   const mode = modeOf(settings.mode);
@@ -501,20 +528,22 @@ function renderSetup() {
   $('style-hint').textContent = !mode.typed
     ? (mode.click ? 'You answer by clicking the map in this game.' : 'You answer by picking a flag in this game.')
     : settings.style === 'type' ? 'Small typos are fine. Other-language names and common short forms (UK, USA, DRC) count too.' : 'Number keys 1 to 6 pick an answer.';
-  $('terr').checked = settings.terr;
-  const n = Math.min(ROUND, eligible(mode, settings.region, settings.terr, null).length);
+  $('levels').innerHTML = LEVELS.map(l => `
+    <button type="button" class="chip" id="level-${l.id}" data-l="${l.id}" aria-pressed="${l.id === settings.level}">${l.title}<em>${levelSet(settings.region, l.id).size}</em></button>`).join('');
+  $('level-hint').textContent = levelOf(settings.level).desc;
+  const n = Math.min(ROUND, eligible(mode, settings.region, settings.level, null).length);
   const style = mode.typed ? (settings.style === 'type' ? 'typed answers' : '6 choices') : mode.click ? 'click the map' : '6 flags';
-  $('sum-main').textContent = `${mode.title} · ${settings.region}`;
+  $('sum-main').textContent = `${mode.title} · ${settings.region} · ${levelOf(settings.level).title}`;
   const best = store.get(bestKey(), null);
-  $('sum-sub').textContent = `${n} questions · ${style}` + (n < ROUND ? ` (only ${n} countries in this area)` : '') + (best != null ? ` · Best: ${best}/${n}` : '');
+  $('sum-sub').textContent = `${n} questions · ${style}` + (n < ROUND ? ` (only ${n} places at this level here)` : '') + (best != null ? ` · Best: ${best}/${n}` : '');
 }
-function bestKey() { const m = modeOf(settings.mode); return `best.${settings.mode}.${slug(settings.region)}.${m.typed ? settings.style : 'x'}.${settings.terr ? 't' : 's'}`; }
+function bestKey() { const m = modeOf(settings.mode); return `best.${settings.mode}.${slug(settings.region)}.${m.typed ? settings.style : 'x'}.${settings.level}`; }
 function saveSettings() { store.set('settings', settings); renderSetup(); }
 
 $('modes').addEventListener('click', e => { const b = e.target.closest('.mode'); if (b) { settings.mode = b.dataset.id; saveSettings(); } });
 $('regions').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { settings.region = b.dataset.r; saveSettings(); } });
 $('style').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { settings.style = b.dataset.v; saveSettings(); } });
-$('terr').addEventListener('change', e => { settings.terr = e.target.checked; saveSettings(); });
+$('levels').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { settings.level = b.dataset.l; saveSettings(); } });
 $('start').addEventListener('click', () => startRound());
 
 // ---------------------------------------------------------------- map view
@@ -696,13 +725,14 @@ async function startRound(onlyIsos) {
   const style = mode.typed ? settings.style : (mode.click ? 'click' : 'pick');
   let md = null;
   if (mode.map || mode.flag || mode.capital) md = await loadMap(region);
-  const pool = eligible(mode, region, settings.terr, mode.map ? md : null);
+  const level = levelOf(settings.level);
+  const pool = eligible(mode, region, level.id, mode.map ? md : null);
   let qs = onlyIsos ? onlyIsos.map(i => BY[i]).filter(Boolean) : shuffle(pool).slice(0, ROUND);
   if (onlyIsos) qs = shuffle(qs);
-  game = { mode, region, style, pool, md, qs, i: 0, answers: [], score: 0, streak: 0, bestStreak: 0, practice: !!onlyIsos, onMapClick: null };
+  game = { mode, region, level, style, pool, md, qs, i: 0, answers: [], score: 0, streak: 0, bestStreak: 0, practice: !!onlyIsos, onMapClick: null };
   $('setup').hidden = true; $('results').hidden = true; $('game').hidden = false;
   $('g-mode').textContent = mode.title + (game.practice ? ' · practice' : '');
-  $('g-region').textContent = region + ' · ' + (style === 'type' ? 'typing' : style === 'choice' ? '6 choices' : style === 'click' ? 'click the map' : 'pick a flag');
+  $('g-region').textContent = region + ' · ' + level.title + ' · ' + (style === 'type' ? 'typing' : style === 'choice' ? '6 choices' : style === 'click' ? 'click the map' : 'pick a flag');
   $('g-score').textContent = '0';
   $('track').innerHTML = qs.map(() => '<i></i>').join('');
   const stage = $('stage');
@@ -718,7 +748,7 @@ function distractors(c, n, key) {
   const used = new Set(key(c).map(norm));
   const pick = [];
   const near = shuffle(game.pool.filter(x => x !== c && x.continent === c.continent));
-  const far = shuffle(DATA.filter(x => x !== c && (x.sovereign || settings.terr) && x.continent !== c.continent && (game.region === 'World' || x.continent === game.region)));
+  const far = shuffle(DATA.filter(x => x !== c && (x.sovereign || game.level.terr) && x.continent !== c.continent && (game.region === 'World' || x.continent === game.region)));
   const extra = shuffle(DATA.filter(x => x !== c && x.sovereign));
   for (const x of [...near, ...far, ...extra]) {
     if (pick.length >= n) break;
@@ -864,7 +894,7 @@ function answer(a) {
     <p class="keys">Press Enter to continue.</p>`;
   $('fb').hidden = false;
   $('next').onclick = next;
-  setTimeout(() => { $('next').focus({ preventScroll: true }); if (matchMedia('(max-width: 860px)').matches) $('fb').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }); }, 40);
+  setTimeout(() => { if (!$('next')) return; $('next').focus({ preventScroll: true }); if (matchMedia('(max-width: 860px)').matches) $('fb').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }); }, 40);
 }
 
 function next() {
@@ -889,7 +919,7 @@ function showResults() {
   const g = game, n = g.qs.length, s = g.score, pct = s / n;
   $('game').hidden = true; $('results').hidden = false; scrollTo(0, 0);
   $('r-score').innerHTML = `${s}<small>/${n}</small>`;
-  $('r-label').textContent = `${g.mode.title} · ${g.region}${g.practice ? ' · practice' : ''}`;
+  $('r-label').textContent = `${g.mode.title} · ${g.region} · ${g.level.title}${g.practice ? ' · practice' : ''}`;
   $('r-title').textContent = pct === 1 ? 'A perfect round.' : pct >= .8 ? 'Excellent navigating.' : pct >= .6 ? 'Good round.' : pct >= .4 ? 'Getting there.' : 'Every explorer starts somewhere.';
   let bestTxt = '';
   if (!g.practice) {
