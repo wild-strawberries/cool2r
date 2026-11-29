@@ -136,6 +136,21 @@ const nameAlias = {
   TUR: ['Turkey', 'Türkiye', 'Turkiye'], RUS: ['Russian Federation'], GMB: ['The Gambia'], BHS: ['The Bahamas'], PNG: ['PNG'],
   TTO: ['Trinidad'], ATG: ['Antigua'], DOM: ['DR'], MHL: ['Marshall Islands'], SLB: ['Solomons'],
 };
+// how well known a place is: population, size and membership of the big clubs, plus a few famous small ones
+const famous = new Set(['CHE', 'ISR', 'CUB', 'JAM', 'ISL', 'IRL', 'NZL', 'NOR', 'DNK', 'BEL', 'SGP', 'ARE', 'QAT', 'PRT', 'GRC', 'AUT', 'UKR', 'VAT', 'MCO', 'NLD']);
+function fame(c) {
+  const g = c.groups || [];
+  let s = 0.6 * Math.log10(c.population || 1000) + 0.35 * Math.log10(c.areaKm2 || 1);
+  if (g.includes('G20')) s += 1.2;
+  if (g.includes('G7')) s += 0.5;
+  if (g.includes('OECD')) s += 0.4;
+  if (g.includes('EU')) s += 0.3;
+  if (famous.has(c.iso3)) s += 0.6;
+  return Math.round(s * 100) / 100;
+}
+// island countries: no land border (Australia counts as a continent), plus states that share an island or have a border listed by the data (Sri Lanka)
+const sharedIsland = new Set(['GBR', 'IRL', 'HTI', 'DOM', 'PNG', 'IDN', 'TLS', 'BRN', 'MAF', 'SXM', 'LKA']);
+const isIsland = c => c.iso3 !== 'AUS' && (sharedIsland.has(c.iso3) || !(c.borders || []).length);
 const game = db.filter(c => c.continent !== 'Antarctica').map(c => {
   const alt = new Set([c.officialName, ...Object.values(c.names || {}), ...(nameAlias[c.iso3] || [])]);
   alt.delete(c.name);
@@ -143,6 +158,7 @@ const game = db.filter(c => c.continent !== 'Antarctica').map(c => {
     iso3: c.iso3, name: c.name, alt: [...alt].filter(Boolean), capitals: c.capitals || [], capAlt: capAlias[c.iso3] || [],
     continent: c.continent, sovereign: c.sovereign, status: c.statusLabel || c.status, parent: c.parentName,
     flag: path.basename(c.flagFile || ''), latlng: c.latlng, population: c.population, area: c.areaKm2,
+    fame: fame(c), island: isIsland(c),
   };
 });
 fs.writeFileSync(path.join(outDir, 'game-data.json'), JSON.stringify(game));
