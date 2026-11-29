@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cool2r</title>
+<meta name="description" content="Quiz games for learning: geography now, more topics later.">
+<meta name="theme-color" content="#eaf0f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c171c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cool2r">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root {
+  --paper: #eaf0f1; --panel: #ffffff; --ink: #13262e; --muted: #587079; --line: #d2dde1;
+  --sea: #c9dee6; --accent: #e9a10f; --accent-ink: #1d1503;
+  --f: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0c171c; --panel: #12222a; --ink: #e5edef; --muted: #8ea4ac; --line: #223a44;
+    --sea: #0f2a35; --accent: #f3b52c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0c171c; --panel: #12222a; --ink: #e5edef; --muted: #8ea4ac; --line: #223a44;
+  --sea: #0f2a35; --accent: #f3b52c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--paper); color: var(--ink); font-family: var(--f); -webkit-font-smoothing: antialiased; }
+.wrap {
+  max-width: 760px; margin: 0 auto;
+  padding: max(28px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+header img { width: 52px; height: 52px; border-radius: 12px; }
+h1 { margin: 0; font-size: 34px; font-variation-settings: "wdth" 112; font-weight: 800; letter-spacing: -.01em; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.label { font-variation-settings: "wdth" 125; font-weight: 700; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.topic {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+  color: inherit; text-decoration: none; min-height: 88px;
+}
+a.topic:hover, a.topic:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.topic .ico { width: 56px; height: 56px; border-radius: 12px; background: var(--sea); display: grid; place-items: center; font-size: 28px; }
+.topic h2 { margin: 0; font-size: 19px; font-weight: 750; }
+.topic p { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.topic .go { font-size: 22px; color: var(--accent); font-weight: 700; }
+.topic.soon { opacity: .6; border-style: dashed; }
+.topic.soon .go { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.install { margin-top: 26px; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-size: 14px; line-height: 1.45; display: none; }
+.install.show { display: block; }
+.install button { font: inherit; font-weight: 700; margin-top: 8px; padding: 9px 14px; border: 0; border-radius: 9px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+footer { margin-top: 36px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icons/icon.svg" alt="">
+    <div>
+      <h1>Cool2r</h1>
+      <p class="sub">Quick quiz games to learn something new.</p>
+    </div>
+  </header>
+
+  <p class="label">Topics</p>
+  <ul class="topics" id="topics"></ul>
+
+  <div class="install" id="install"></div>
+
+  <footer>
+    Geography contains information from <a href="https://github.com/mledoze/countries">mledoze/countries</a>, made available under the ODbL. Map shapes: Natural Earth (public domain). National flags are in the public domain.
+  </footer>
+</div>
+
+<script>
+// To add a topic: put its game in a folder (e.g. music/) and add a line here. Leave href empty for "coming soon".
+const TOPICS = [
+  { name: 'Geography', icon: '🌍', href: 'geography/', blurb: 'Countries, capitals, flags and maps. Six games, world or one continent.' },
+  { name: 'Music', icon: '🎵', href: '', blurb: 'Coming soon.' },
+];
+
+document.getElementById('topics').innerHTML = TOPICS.map(t => {
+  const inner = `<span class="ico" aria-hidden="true">${t.icon}</span><span><h2>${t.name}</h2><p>${t.blurb}</p></span>`;
+  return t.href
+    ? `<li><a class="topic" href="${t.href}">${inner}<span class="go" aria-hidden="true">→</span></a></li>`
+    : `<li><div class="topic soon">${inner}<span class="go">Soon</span></div></li>`;
+}).join('');
+
+// Install hint: a button on Android/Chrome, a tip on iPhone Safari. Hidden once installed.
+const box = document.getElementById('install');
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let deferred = null;
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferred = e;
+  box.innerHTML = 'Add Cool2r to your home screen to open it like an app.<br><button type="button">Install Cool2r</button>';
+  box.classList.add('show');
+  box.querySelector('button').onclick = async () => { deferred.prompt(); await deferred.userChoice; deferred = null; box.classList.remove('show'); };
+});
+if (!standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+  box.innerHTML = 'To add Cool2r to your home screen: tap the <b>Share</b> button, then <b>Add to Home Screen</b>.';
+  box.classList.add('show');
+}
+
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>

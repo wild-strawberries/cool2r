@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eaf0f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c171c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cool2r">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<title>Cool2r Geography</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a chart-room console. Setup is a single column of choices over a world sheet;
+   play is map-left / question-panel-right on wide screens, stacked on phones. */
+:root {
+  --paper: #eaf0f1;
+  --panel: #ffffff;
+  --ink: #13262e;
+  --muted: #587079;
+  --line: #d2dde1;
+  --sea: #c9dee6;
+  --grat: rgba(19, 38, 46, .07);
+  --land: #fbfaf5;
+  --land-out: #e3e7e3;
+  --land-edge: #8ea7af;
+  --accent: #e9a10f;
+  --accent-ink: #1d1503;
+  --accent-soft: rgba(233, 161, 15, .16);
+  --ok: #1d8656;
+  --ok-soft: rgba(29, 134, 86, .12);
+  --bad: #c93a3a;
+  --bad-soft: rgba(201, 58, 58, .11);
+  --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0c171c; --panel: #12222a; --ink: #e5edef; --muted: #8ea4ac; --line: #223a44;
+    --sea: #0f2a35; --grat: rgba(229, 237, 239, .06); --land: #2a434e; --land-out: #1b313a; --land-edge: #4d6b76;
+    --accent: #f3b52c; --accent-ink: #1d1503; --accent-soft: rgba(243, 181, 44, .18);
+    --ok: #3cc187; --ok-soft: rgba(60, 193, 135, .14); --bad: #f06a6a; --bad-soft: rgba(240, 106, 106, .14);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0c171c; --panel: #12222a; --ink: #e5edef; --muted: #8ea4ac; --line: #223a44;
+  --sea: #0f2a35; --grat: rgba(229, 237, 239, .06); --land: #2a434e; --land-out: #1b313a; --land-edge: #4d6b76;
+  --accent: #f3b52c; --accent-ink: #1d1503; --accent-soft: rgba(243, 181, 44, .18);
+  --ok: #3cc187; --ok-soft: rgba(60, 193, 135, .14); --bad: #f06a6a; --bad-soft: rgba(240, 106, 106, .14);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45;
+  font-variation-settings: "wdth" 100;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.label { font-family: var(--f-display); font-variation-settings: "wdth" 125; font-weight: 700; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- setup ---------- */
+#setup { padding-block: 28px 40px; }
+.masthead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; align-items: center; }
+.brand { display: flex; flex-direction: column; gap: 10px; }
+.brand h1 {
+  margin: 0; font-family: var(--f-display); font-weight: 800; font-variation-settings: "wdth" 125;
+  font-size: clamp(36px, 5.2vw, 60px); line-height: .92; letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance;
+}
+.brand h1 span { display: block; color: var(--muted); font-weight: 500; font-variation-settings: "wdth" 62; letter-spacing: .02em; font-size: .52em; }
+.brand p { margin: 0; color: var(--muted); max-width: 44ch; }
+.sheet { position: relative; border-radius: var(--r); overflow: hidden; background: var(--sea); border: 1px solid var(--line); aspect-ratio: 1000 / 520; max-width: 100%; }
+.sheet svg { width: 100%; height: 100%; display: block; }
+.sheet .coord { position: absolute; right: 10px; bottom: 8px; font-size: 11px; color: var(--muted); }
+
+.choices { margin-top: 30px; display: grid; gap: 26px; }
+.group { display: grid; gap: 10px; }
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mode {
+  text-align: left; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--r);
+  padding: 14px 14px 13px; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 12px; align-items: start;
+  transition: border-color .15s, background .15s;
+}
+.mode:hover { border-color: var(--land-edge); }
+.mode[aria-pressed="true"] { border-color: var(--accent); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel); }
+.mode svg { grid-row: span 2; width: 44px; height: 44px; }
+.mode b { font-weight: 700; font-size: 16px; }
+.mode small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1.5px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14px;
+  display: inline-flex; gap: 8px; align-items: baseline;
+}
+.chip em { font-style: normal; font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-weight: 400; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chip[aria-pressed="true"] em { color: var(--paper); opacity: .7; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; }
+.seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; padding: 3px; background: var(--panel); gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: none; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 14px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:disabled { opacity: .45; cursor: not-allowed; }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+.toggle { display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 14px; cursor: pointer; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--ink); }
+.startbar {
+  display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; justify-content: space-between;
+  border-top: 1px solid var(--line); padding-top: 20px;
+}
+.summary { display: grid; gap: 2px; }
+.summary b { font-size: 17px; }
+.primary {
+  background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 13px 26px;
+  font-family: var(--f-display); font-weight: 800; font-variation-settings: "wdth" 118; text-transform: uppercase; letter-spacing: .06em; font-size: 15px;
+  box-shadow: 0 2px 0 rgba(0,0,0,.18);
+}
+.primary:hover { filter: brightness(1.05); }
+.primary:active { transform: translateY(1px); box-shadow: none; }
+.ghost { background: none; border: 1.5px solid var(--line); border-radius: 999px; padding: 11px 20px; font-weight: 700; }
+.ghost:hover { border-color: var(--land-edge); }
+.credit { margin-top: 30px; font-size: 12px; color: var(--muted); }
+.credit a { color: inherit; }
+
+/* ---------- game ---------- */
+#game { height: 100%; display: flex; flex-direction: column; }
+.topbar {
+  display: flex; align-items: center; gap: 14px; padding-block: 12px; border-bottom: 1px solid var(--line); background: var(--panel);
+}
+.topbar .wrap { display: flex; align-items: center; gap: 16px; width: 100%; }
+.iconbtn { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); display: grid; place-items: center; flex: none; }
+.iconbtn svg { width: 16px; height: 16px; }
+.where { display: grid; min-width: 0; }
+.where b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; min-width: 60px; }
+.track i { height: 8px; border-radius: 2px; background: var(--line); }
+.track i.now { background: var(--ink); }
+.track i.ok { background: var(--ok); }
+.track i.bad { background: var(--bad); }
+.score { text-align: right; flex: none; }
+.score b { font-size: 20px; }
+.play { flex: 1; width: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage prompt" "stage panel"; gap: 14px 16px; padding-block: 16px; }
+.play > .stage { grid-area: stage; }
+.play > .prompt { grid-area: prompt; }
+.play > .panel { grid-area: panel; }
+.stage { position: relative; min-height: 0; border-radius: var(--r); background: var(--sea); border: 1px solid var(--line); overflow: hidden; }
+.stage svg.map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+.map path.c { fill: var(--land); stroke: var(--land-edge); stroke-width: .5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.map path.c.out { fill: var(--land-out); }
+.map path.x { fill: var(--land-out); stroke: var(--land-edge); stroke-width: .4; vector-effect: non-scaling-stroke; }
+.map .grat { fill: none; stroke: var(--grat); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map .sph { fill: var(--sea); }
+.map.clickable path.c[data-pool], .map.clickable circle.dot[data-pool] { cursor: pointer; }
+.map.clickable path.c[data-pool]:hover, .map.clickable circle.dot[data-pool]:hover { fill: var(--accent-soft); stroke: var(--accent); }
+.map circle.dot { fill: var(--land); stroke: var(--land-edge); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map .target { fill: var(--accent) !important; stroke: var(--accent-ink) !important; }
+.map .right { fill: var(--ok) !important; stroke: var(--ok) !important; }
+.map .wrong { fill: var(--bad) !important; stroke: var(--bad) !important; }
+.map circle.ring { fill: none; stroke: var(--accent); stroke-width: 4; vector-effect: non-scaling-stroke; animation: ring 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.map circle.ring.okring { stroke: var(--ok); }
+@keyframes ring { 0% { opacity: .95; transform: scale(.55); } 100% { opacity: 0; transform: scale(1.5); } }
+.zoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
+.zoom button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); font-size: 18px; font-weight: 700; line-height: 1; display: grid; place-items: center; }
+.zoom button svg { width: 15px; height: 15px; }
+.maptip { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.flagstage { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--panel); }
+.flagstage img { max-width: min(92%, 560px); max-height: 80%; border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.12); }
+.flaggrid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 18px; background: var(--panel); align-content: center; }
+.flaggrid button {
+  position: relative; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); padding: 16px 12px 10px; display: grid; place-items: center; aspect-ratio: 3 / 2; min-width: 0;
+}
+.flaggrid button:hover:not(:disabled) { border-color: var(--accent); }
+.flaggrid button img { max-width: 100%; max-height: 100%; box-shadow: 0 0 0 1px var(--line); }
+.flaggrid button .k { position: absolute; left: 6px; top: 1px; font-size: 11px; color: var(--muted); }
+.flaggrid button .nm { position: absolute; left: 0; right: 0; bottom: -2px; transform: translateY(100%); font-size: 12px; font-weight: 600; text-align: center; padding-top: 2px; }
+.flaggrid button.right { border-color: var(--ok); background: var(--ok-soft); }
+.flaggrid button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.flaggrid button:disabled { cursor: default; }
+
+.panel { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
+.prompt { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 6px; }
+.prompt h2 { margin: 0; font-family: var(--f-display); font-weight: 800; font-variation-settings: "wdth" 100; font-size: 24px; line-height: 1.15; text-wrap: balance; }
+.prompt h2 mark { background: none; color: inherit; box-shadow: inset 0 -.38em 0 var(--accent-soft); }
+.opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.opt {
+  text-align: left; border: 1.5px solid var(--line); background: var(--panel); border-radius: 8px; padding: 11px 12px; font-weight: 600; font-size: 15px;
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: baseline; min-height: 48px;
+}
+.opt .k { font-family: var(--f-mono); font-size: 11px; color: var(--muted); font-weight: 400; }
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt:disabled { cursor: default; }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.opt.fade { opacity: .55; }
+.typebox { display: grid; gap: 8px; }
+.typebox form { display: flex; gap: 8px; }
+.typebox input {
+  flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 8px; padding: 11px 12px; background: var(--panel); font-size: 16px; font-weight: 600;
+}
+.typebox input:focus { border-color: var(--accent); outline: none; }
+.typebox .go { background: var(--ink); color: var(--paper); border: 0; border-radius: 8px; padding: 0 16px; font-weight: 700; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; font-size: 13px; justify-self: start; }
+.clickhint { font-size: 14px; color: var(--muted); margin: 0; }
+.feedback { border-radius: var(--r); padding: 14px 16px; display: grid; gap: 10px; border: 1.5px solid; }
+.feedback.ok { background: var(--ok-soft); border-color: var(--ok); }
+.feedback.bad { background: var(--bad-soft); border-color: var(--bad); }
+.feedback .verdict { font-family: var(--f-display); font-weight: 800; font-variation-settings: "wdth" 120; text-transform: uppercase; letter-spacing: .05em; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.feedback.ok .verdict { color: var(--ok); }
+.feedback.bad .verdict { color: var(--bad); }
+.feedback p { margin: 0; }
+.fact { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; background: var(--panel); border-radius: 8px; padding: 10px; }
+.fact img { width: 64px; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
+.fact dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 10px; font-size: 13px; }
+.fact dt { color: var(--muted); }
+.fact dd { margin: 0; font-weight: 600; }
+.next { justify-self: stretch; }
+.keys { font-size: 12px; color: var(--muted); margin: 0; }
+
+/* ---------- results ---------- */
+#results { padding-block: 28px 40px; }
+.res-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; }
+.bigscore { font-family: var(--f-display); font-weight: 800; font-variation-settings: "wdth" 125; font-size: clamp(64px, 12vw, 120px); line-height: .9; }
+.bigscore small { font-size: .38em; color: var(--muted); font-weight: 500; }
+.res-head h2 { margin: 0 0 6px; font-size: 26px; font-family: var(--f-display); font-weight: 800; text-wrap: balance; }
+.res-head p { margin: 0; color: var(--muted); }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; }
+.stats div { display: grid; }
+.stats b { font-size: 18px; }
+.res-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.review { margin-top: 28px; display: grid; gap: 8px; }
+.review ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.review li {
+  display: grid; grid-template-columns: 26px 48px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+}
+.review li .n { font-size: 12px; color: var(--muted); }
+.review li img { width: 48px; box-shadow: 0 0 0 1px var(--line); border-radius: 2px; }
+.review li .q b { display: block; }
+.review li .q span, .review li .a span { font-size: 13px; color: var(--muted); }
+.review li .a { font-weight: 600; }
+.review li.ok .a { color: var(--ok); }
+.review li.bad .a { color: var(--bad); }
+
+.loading { padding: 60px 0; text-align: center; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .masthead { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row2 { grid-template-columns: minmax(0, 1fr); }
+  #game { height: auto; min-height: 100%; }
+  .play { align-content: start; }
+  .play { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "prompt" "stage" "panel"; }
+  .stage { height: min(58vh, 440px); }
+  .stage.flagmode { height: min(36vh, 260px); }
+  .stage.flagpick { height: auto; min-height: 330px; }
+  .panel { overflow: visible; }
+  .where span { display: none; }
+}
+@media (max-width: 520px) {
+  .modes { grid-template-columns: minmax(0, 1fr); }
+  .flaggrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; padding: 14px 14px 26px; position: static; }
+  .stage.flagpick { min-height: 0; background: var(--panel); }
+  .review li { grid-template-columns: 40px minmax(0, 1fr); }
+  .review li .n { display: none; }
+  .review li img { width: 40px; }
+  .review li .a { grid-column: 2; }
+  .res-head { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .prompt h2 { font-size: 21px; }
+  .stage { height: min(42vh, 360px); }
+  .stage.flagmode { height: min(30vh, 220px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map circle.ring { animation: none; }
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== SETUP ===================== -->
+<section id="setup">
+  <div class="wrap">
+    <div class="masthead">
+      <div class="brand">
+        <div class="label"><a href="../" style="color:inherit">Cool2r</a> · Quiz games</div>
+        <h1>Geography <span>Countries, capitals, flags and maps</span></h1>
+        <p>Pick a game and a part of the world. Every round is 15 questions, with the answer shown after each one and a full review at the end.</p>
+      </div>
+      <div class="sheet" id="sheet" aria-hidden="true">
+        <span class="coord mono">0°  ·  Natural Earth projection</span>
+      </div>
+    </div>
+
+    <div class="choices">
+      <div class="group">
+        <div class="label" id="lbl-mode">Game</div>
+        <div class="modes" id="modes" role="group" aria-labelledby="lbl-mode"></div>
+      </div>
+      <div class="group">
+        <div class="label" id="lbl-region">Play area</div>
+        <div class="chips" id="regions" role="group" aria-labelledby="lbl-region"></div>
+      </div>
+      <div class="row2">
+        <div class="group">
+          <div class="label" id="lbl-style">Answers</div>
+          <div><div class="seg" id="style" role="group" aria-labelledby="lbl-style">
+            <button type="button" id="style-choice" data-v="choice">Choose from 6</button>
+            <button type="button" id="style-type" data-v="type">Type the answer</button>
+          </div></div>
+          <p class="hint" id="style-hint"></p>
+        </div>
+        <div class="group">
+          <div class="label">Countries</div>
+          <label class="toggle"><input type="checkbox" id="terr"> Include territories</label>
+          <p class="hint">Off: the 199 sovereign states. On: also places like Greenland, Puerto Rico and Hong Kong.</p>
+        </div>
+      </div>
+      <div class="startbar">
+        <div class="summary">
+          <b id="sum-main"></b>
+          <span class="hint" id="sum-sub"></span>
+        </div>
+        <button class="primary" id="start" type="button">Start round</button>
+      </div>
+    </div>
+
+    <p class="credit">Contains information from <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener">mledoze/countries</a>, made available under the ODbL. Map shapes from Natural Earth via <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener">world-atlas</a>. National flags are in the public domain.</p>
+  </div>
+</section>
+
+<!-- ===================== GAME ===================== -->
+<section id="game" hidden>
+  <div class="topbar">
+    <div class="wrap">
+      <button class="iconbtn" id="quit" type="button" aria-label="Leave this round">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+      </button>
+      <div class="where"><b id="g-mode"></b><span class="label" id="g-region"></span></div>
+      <div class="track" id="track" aria-hidden="true"></div>
+      <div class="score"><div class="label">Score</div><b class="mono" id="g-score">0</b></div>
+    </div>
+  </div>
+  <div class="wrap play">
+    <div class="stage" id="stage">
+      <svg class="map" id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="zoom" id="zoomctl">
+        <button type="button" id="zin" aria-label="Zoom in">+</button>
+        <button type="button" id="zout" aria-label="Zoom out">−</button>
+        <button type="button" id="zreset" aria-label="Show whole map"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg></button>
+      </div>
+      <div class="maptip" id="maptip">Drag to move · scroll or pinch to zoom</div>
+      <div class="flagstage" id="flagstage" hidden><img id="bigflag" alt="A national flag"></div>
+      <div class="flaggrid" id="flaggrid" hidden></div>
+    </div>
+    <div class="prompt">
+      <div class="label mono" id="q-num"></div>
+      <h2 id="q-text"></h2>
+    </div>
+    <div class="panel">
+      <div id="answer"></div>
+      <div id="fb" hidden></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== RESULTS ===================== -->
+<section id="results" hidden>
+  <div class="wrap">
+    <div class="res-head">
+      <div class="bigscore mono" id="r-score"></div>
+      <div>
+        <div class="label" id="r-label"></div>
+        <h2 id="r-title"></h2>
+        <p id="r-sub"></p>
+        <div class="stats" id="r-stats"></div>
+      </div>
+    </div>
+    <div class="res-actions">
+      <button class="primary" id="r-again" type="button">Play again</button>
+      <button class="ghost" id="r-missed" type="button">Practise the ones I missed</button>
+      <button class="ghost" id="r-change" type="button">Change game</button>
+    </div>
+    <div class="review">
+      <div class="label">Question by question</div>
+      <ol id="r-list"></ol>
+    </div>
+  </div>
+</section>
+
+<div class="loading" id="loading">Loading the atlas…</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------- config
+const MODES = [
+  { id: 'map-name', title: 'Name the country', desc: 'A country lights up on the map. Which one is it?', map: true, highlight: true, typed: true, icon: 'mapq' },
+  { id: 'find-map', title: 'Find it on the map', desc: 'We name a country. Click it on the map.', map: true, click: true, typed: false, icon: 'pin' },
+  { id: 'flag-name', title: 'Name the flag', desc: 'Here is a flag. Which country does it belong to?', flag: true, typed: true, icon: 'flag' },
+  { id: 'map-capital', title: 'Capital on the map', desc: 'A country lights up. What is its capital?', map: true, highlight: true, capital: true, typed: true, icon: 'star' },
+  { id: 'country-capital', title: 'Capital of…', desc: 'We name a country. What is its capital?', map: true, highlight: true, capital: true, typed: true, icon: 'city' },
+  { id: 'find-flag', title: 'Pick the flag', desc: 'We name a country. Pick its flag out of six.', flagpick: true, typed: false, icon: 'flags' },
+];
+const REGIONS = ['World', 'Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
+const ROUND = 15;
+const ICONS = {
+  mapq: '<rect x="4" y="8" width="36" height="28" rx="3" fill="var(--sea)"/><path d="M10 26c3-6 7-9 12-8s6-4 9-5 4 6 1 9-8 2-11 6-8 3-11-2z" fill="var(--accent)" stroke="var(--ink)" stroke-width="1.4"/>',
+  pin: '<rect x="4" y="8" width="36" height="28" rx="3" fill="var(--sea)"/><path d="M22 12c-4.4 0-8 3.4-8 7.6 0 5.6 8 13.4 8 13.4s8-7.8 8-13.4c0-4.2-3.6-7.6-8-7.6z" fill="var(--accent)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="22" cy="19.6" r="2.6" fill="var(--panel)"/>',
+  flag: '<path d="M9 6v32" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><path d="M10 8h24l-5 7 5 7H10z" fill="var(--accent)" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>',
+  star: '<rect x="4" y="8" width="36" height="28" rx="3" fill="var(--sea)"/><path d="M9 28c2-8 9-12 15-10s9-3 11 2-3 9-9 10-15 4-17-2z" fill="var(--land)" stroke="var(--ink)" stroke-width="1.4"/><path d="M22 16.5l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="var(--accent)" stroke="var(--ink)" stroke-width="1.1" stroke-linejoin="round"/>',
+  city: '<path d="M6 36h32" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><rect x="9" y="18" width="8" height="18" fill="var(--land)" stroke="var(--ink)" stroke-width="1.4"/><rect x="18" y="10" width="9" height="26" fill="var(--accent)" stroke="var(--ink)" stroke-width="1.4"/><rect x="28" y="22" width="7" height="14" fill="var(--land)" stroke="var(--ink)" stroke-width="1.4"/>',
+  flags: '<rect x="4" y="9" width="16" height="11" rx="1.5" fill="var(--land)" stroke="var(--ink)" stroke-width="1.3"/><rect x="24" y="9" width="16" height="11" rx="1.5" fill="var(--accent)" stroke="var(--ink)" stroke-width="1.3"/><rect x="4" y="24" width="16" height="11" rx="1.5" fill="var(--land)" stroke="var(--ink)" stroke-width="1.3"/><rect x="24" y="24" width="16" height="11" rx="1.5" fill="var(--land)" stroke="var(--ink)" stroke-width="1.3"/>',
+};
+
+// ---------------------------------------------------------------- helpers
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const slug = r => r.toLowerCase().replace(/ /g, '-');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('cool2r.geo.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('cool2r.geo.' + k, JSON.stringify(v)); } catch {} },
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const flagSrc = c => 'flags/' + c.flag;
+const fmtCoord = ll => ll ? `${Math.abs(ll[0])}°${ll[0] >= 0 ? 'N' : 'S'} ${Math.abs(ll[1])}°${ll[1] >= 0 ? 'E' : 'W'}` : '';
+const fmtPop = p => p == null ? '' : p >= 1e9 ? (p / 1e9).toFixed(2) + ' billion' : p >= 1e6 ? (p / 1e6).toFixed(1) + ' million' : p >= 1e3 ? Math.round(p / 1e3) + ' thousand' : String(p);
+
+function norm(s) {
+  return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/&/g, ' and ').replace(/[’'`´]/g, '').replace(/\bsaint\b/g, 'st').replace(/\bst\./g, 'st')
+    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/^the /, '');
+}
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+const allowed = len => len <= 4 ? 0 : len <= 7 ? 1 : len <= 12 ? 2 : 3;
+
+// ---------------------------------------------------------------- data
+let DATA = [], BY = {};
+const MAPS = {};
+async function loadMap(region) {
+  if (!MAPS[region]) MAPS[region] = fetch('maps/' + slug(region) + '.json').then(r => { if (!r.ok) throw new Error('map ' + region); return r.json(); });
+  return MAPS[region];
+}
+
+// ---------------------------------------------------------------- settings
+const settings = Object.assign({ mode: 'map-name', region: 'World', style: 'choice', terr: false }, store.get('settings', {}));
+if (!MODES.some(m => m.id === settings.mode)) settings.mode = 'map-name';
+if (!REGIONS.includes(settings.region)) settings.region = 'World';
+
+function modeOf(id) { return MODES.find(m => m.id === id); }
+
+function eligible(mode, region, terr, mapData) {
+  return DATA.filter(c => {
+    if (region !== 'World' && c.continent !== region) return false;
+    if (!c.sovereign && !terr) return false;
+    if (mode.capital && !c.capitals.length) return false;
+    if ((mode.flag || mode.flagpick) && !c.flag) return false;
+    if (mode.map && mapData && !mapData.meta[c.iso3]) return false;
+    return true;
+  });
+}
+
+// ---------------------------------------------------------------- setup UI
+function renderSetup() {
+  $('modes').innerHTML = MODES.map(m => `
+    <button type="button" class="mode" id="mode-${m.id}" data-id="${m.id}" aria-pressed="${m.id === settings.mode}">
+      <svg viewBox="0 0 44 44" aria-hidden="true">${ICONS[m.icon]}</svg>
+      <b>${m.title}</b><small>${m.desc}</small>
+    </button>`).join('');
+  const counts = r => DATA.filter(c => (r === 'World' || c.continent === r) && (c.sovereign || settings.terr)).length;
+  $('regions').innerHTML = REGIONS.map(r => `
+    <button type="button" class="chip" id="region-${slug(r)}" data-r="${r}" aria-pressed="${r === settings.region}">${r}<em>${counts(r)}</em></button>`).join('');
+  const mode = modeOf(settings.mode);
+  for (const b of $('style').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.v === settings.style));
+    b.disabled = !mode.typed && b.dataset.v === 'type';
+  }
+  if (!mode.typed) { $('style-choice').setAttribute('aria-pressed', 'true'); $('style-type').setAttribute('aria-pressed', 'false'); }
+  $('style-hint').textContent = !mode.typed
+    ? (mode.click ? 'You answer by clicking the map in this game.' : 'You answer by picking a flag in this game.')
+    : settings.style === 'type' ? 'Small typos are fine. Other-language names and common short forms (UK, USA, DRC) count too.' : 'Number keys 1 to 6 pick an answer.';
+  $('terr').checked = settings.terr;
+  const n = Math.min(ROUND, eligible(mode, settings.region, settings.terr, null).length);
+  const style = mode.typed ? (settings.style === 'type' ? 'typed answers' : '6 choices') : mode.click ? 'click the map' : '6 flags';
+  $('sum-main').textContent = `${mode.title} · ${settings.region}`;
+  const best = store.get(bestKey(), null);
+  $('sum-sub').textContent = `${n} questions · ${style}` + (n < ROUND ? ` (only ${n} countries in this area)` : '') + (best != null ? ` · Best: ${best}/${n}` : '');
+}
+function bestKey() { const m = modeOf(settings.mode); return `best.${settings.mode}.${slug(settings.region)}.${m.typed ? settings.style : 'x'}.${settings.terr ? 't' : 's'}`; }
+function saveSettings() { store.set('settings', settings); renderSetup(); }
+
+$('modes').addEventListener('click', e => { const b = e.target.closest('.mode'); if (b) { settings.mode = b.dataset.id; saveSettings(); } });
+$('regions').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { settings.region = b.dataset.r; saveSettings(); } });
+$('style').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { settings.style = b.dataset.v; saveSettings(); } });
+$('terr').addEventListener('change', e => { settings.terr = e.target.checked; saveSettings(); });
+$('start').addEventListener('click', () => startRound());
+
+// ---------------------------------------------------------------- map view
+const SVGNS = 'http://www.w3.org/2000/svg';
+const mapEl = $('map');
+const view = { md: null, base: null, cur: null, anim: 0 };
+let dotEls = [], ringEl = null;
+
+function drawMap(svg, md, opts = {}) {
+  const region = opts.region;
+  let h = `<g class="layer">`;
+  if (md.sphere) h += `<path class="sph" d="${md.sphere}"/>`;
+  h += `<path class="grat" d="${md.grat}"/>`;
+  for (const [iso, d] of md.paths) {
+    const c = BY[iso];
+    if (!c) { h += `<path class="x" d="${d}"/>`; continue; }
+    const out = region && region !== 'World' && c.continent !== region;
+    const pool = opts.pool && opts.pool.has(iso);
+    h += `<path class="c${out ? ' out' : ''}" data-iso="${iso}"${pool ? ' data-pool=""' : ''} d="${d}"/>`;
+  }
+  h += `</g><g class="dots">`;
+  // dots for places too small to see or click
+  for (const [iso, m] of Object.entries(md.meta)) {
+    const c = BY[iso]; if (!c) continue;
+    if (opts.pool && !opts.pool.has(iso)) continue;
+    if (!opts.pool && !c.sovereign) continue;
+    const size = Math.max(m[4] - m[2], m[5] - m[3]);
+    if (size < 12) h += `<circle class="dot" data-iso="${iso}"${opts.pool ? ' data-pool=""' : ''} cx="${m[0]}" cy="${m[1]}" r="3"/>`;
+  }
+  h += `</g><g class="rings"></g>`;
+  svg.innerHTML = h;
+}
+
+function setupGameMap(md, region, pool) {
+  view.md = md;
+  view.base = { x: 0, y: 0, w: md.w, h: md.h };
+  drawMap(mapEl, md, { region, pool });
+  dotEls = [...mapEl.querySelectorAll('circle.dot')];
+  setView(fitBase(), true);
+}
+function stageSize() { const r = mapEl.getBoundingClientRect(); return { w: Math.max(r.width, 1), h: Math.max(r.height, 1) }; }
+// whole map, letterboxed to the stage shape so panning/zooming math stays simple
+function fitBase() {
+  const s = stageSize(), b = view.base, ar = s.w / s.h;
+  let w = b.w, h = b.h;
+  if (w / h > ar) h = w / ar; else w = h * ar;
+  return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h };
+}
+function clampView(v) {
+  const f = fitBase();
+  const w = Math.min(Math.max(v.w, f.w / 24), f.w), h = w * f.h / f.w;
+  const x = Math.min(Math.max(v.x, f.x - w * 0.1), f.x + f.w - w * 0.9);
+  const y = Math.min(Math.max(v.y, f.y - h * 0.1), f.y + f.h - h * 0.9);
+  return { x, y, w, h };
+}
+function applyView(v) {
+  view.cur = v;
+  mapEl.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+  const k = v.w / stageSize().w; // map units per screen pixel
+  for (const d of dotEls) d.setAttribute('r', (d.classList.contains('target') || d.classList.contains('right') || d.classList.contains('wrong') ? 6 : 4.5) * k);
+  if (ringEl) ringEl.setAttribute('r', 22 * k);
+}
+function setView(v, instant) {
+  v = clampView(v);
+  cancelAnimationFrame(view.anim);
+  if (instant || reduceMotion || !view.cur) return applyView(v);
+  const a = view.cur, t0 = performance.now(), dur = 550;
+  const step = now => {
+    const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    applyView({ x: a.x + (v.x - a.x) * e, y: a.y + (v.y - a.y) * e, w: a.w + (v.w - a.w) * e, h: a.h + (v.h - a.h) * e });
+    if (t < 1) view.anim = requestAnimationFrame(step);
+  };
+  view.anim = requestAnimationFrame(step);
+}
+function focusOn(iso, region) {
+  const m = view.md.meta[iso]; if (!m) return;
+  const f = fitBase();
+  const bw = Math.max(m[4] - m[2], 1), bh = Math.max(m[5] - m[3], 1);
+  const ar = f.w / f.h;
+  let w = Math.max(bw * 3.2, bh * 3.2 * ar);
+  const minW = view.base.w / (region === 'World' ? 4.5 : 3.2);
+  w = Math.min(Math.max(w, minW), f.w);
+  const h = w / ar;
+  const cx = (m[2] + m[4]) / 2, cy = (m[3] + m[5]) / 2;
+  setView({ x: cx - w / 2, y: cy - h / 2, w, h });
+}
+function zoomBy(factor, px, py) {
+  const v = view.cur, s = stageSize();
+  const fx = px == null ? .5 : px / s.w, fy = py == null ? .5 : py / s.h;
+  const w = v.w * factor, h = v.h * factor;
+  const nv = clampView({ x: v.x + (v.w - w) * fx, y: v.y + (v.h - h) * fy, w, h });
+  cancelAnimationFrame(view.anim); applyView(nv);
+}
+function mark(iso, cls) {
+  for (const el of mapEl.querySelectorAll(`[data-iso="${iso}"]`)) el.classList.add(cls);
+  // bring marked shapes to the top so borders show
+  for (const el of mapEl.querySelectorAll(`path[data-iso="${iso}"]`)) el.parentNode.appendChild(el);
+  applyView(view.cur);
+}
+function ring(iso, ok) {
+  const m = view.md.meta[iso]; const g = mapEl.querySelector('.rings'); g.innerHTML = '';
+  ringEl = null; if (!m) return;
+  const size = Math.max(m[4] - m[2], m[5] - m[3]);
+  if (size > 40) return;
+  ringEl = document.createElementNS(SVGNS, 'circle');
+  ringEl.setAttribute('class', 'ring' + (ok ? ' okring' : ''));
+  ringEl.setAttribute('cx', m[0]); ringEl.setAttribute('cy', m[1]);
+  g.appendChild(ringEl); applyView(view.cur);
+}
+function clearMarks() {
+  for (const el of mapEl.querySelectorAll('.target,.right,.wrong')) el.classList.remove('target', 'right', 'wrong');
+  const g = mapEl.querySelector('.rings'); if (g) g.innerHTML = ''; ringEl = null;
+}
+
+// pan / zoom / click
+(() => {
+  const pts = new Map(); let start = null, moved = false, pinch = null;
+  mapEl.addEventListener('pointerdown', e => {
+    if (!view.cur) return;
+    mapEl.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, v: { ...view.cur }, target: e.target }; moved = false; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), v: { ...view.cur } }; moved = true; }
+  });
+  mapEl.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const s = stageSize(), rect = mapEl.getBoundingClientRect();
+    if (pts.size === 2 && pinch) {
+      const [a, b] = [...pts.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y), f = pinch.d / Math.max(d, 1);
+      const cx = (a.x + b.x) / 2 - rect.left, cy = (a.y + b.y) / 2 - rect.top;
+      const v = pinch.v, w = v.w * f, h = v.h * f;
+      cancelAnimationFrame(view.anim);
+      applyView(clampView({ x: v.x + (v.w - w) * cx / s.w, y: v.y + (v.h - h) * cy / s.h, w, h }));
+      return;
+    }
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (!moved && Math.hypot(dx, dy) > 5) moved = true;
+    if (moved) {
+      const k = start.v.w / s.w;
+      cancelAnimationFrame(view.anim);
+      applyView(clampView({ ...start.v, x: start.v.x - dx * k, y: start.v.y - dy * k }));
+    }
+  });
+  const end = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (pts.size === 0) {
+      if (!moved && start && e.type === 'pointerup') {
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const hit = el && el.closest && el.closest('[data-iso]');
+        if (hit && game && game.onMapClick) game.onMapClick(hit.dataset.iso);
+      }
+      start = null;
+    }
+  };
+  mapEl.addEventListener('pointerup', end);
+  mapEl.addEventListener('pointercancel', end);
+  mapEl.addEventListener('wheel', e => {
+    if (!view.cur) return; e.preventDefault();
+    const r = mapEl.getBoundingClientRect();
+    zoomBy(Math.exp(e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  $('zin').addEventListener('click', () => zoomBy(1 / 1.6));
+  $('zout').addEventListener('click', () => zoomBy(1.6));
+  $('zreset').addEventListener('click', () => setView(fitBase()));
+  addEventListener('resize', () => { if (view.cur && !$('game').hidden) setView(clampView(view.cur), true); });
+})();
+
+// ---------------------------------------------------------------- round
+let game = null;
+
+async function startRound(onlyIsos) {
+  const mode = modeOf(settings.mode);
+  const region = settings.region;
+  const style = mode.typed ? settings.style : (mode.click ? 'click' : 'pick');
+  let md = null;
+  if (mode.map || mode.flag || mode.capital) md = await loadMap(region);
+  const pool = eligible(mode, region, settings.terr, mode.map ? md : null);
+  let qs = onlyIsos ? onlyIsos.map(i => BY[i]).filter(Boolean) : shuffle(pool).slice(0, ROUND);
+  if (onlyIsos) qs = shuffle(qs);
+  game = { mode, region, style, pool, md, qs, i: 0, answers: [], score: 0, streak: 0, bestStreak: 0, practice: !!onlyIsos, onMapClick: null };
+  $('setup').hidden = true; $('results').hidden = true; $('game').hidden = false;
+  $('g-mode').textContent = mode.title + (game.practice ? ' · practice' : '');
+  $('g-region').textContent = region + ' · ' + (style === 'type' ? 'typing' : style === 'choice' ? '6 choices' : style === 'click' ? 'click the map' : 'pick a flag');
+  $('g-score').textContent = '0';
+  $('track').innerHTML = qs.map(() => '<i></i>').join('');
+  const stage = $('stage');
+  stage.classList.toggle('flagmode', !!mode.flag);
+  stage.classList.toggle('flagpick', !!mode.flagpick);
+  scrollTo(0, 0);
+  if (md) setupGameMap(md, region, new Set(pool.map(c => c.iso3)));
+  showQuestion();
+}
+
+function distractors(c, n, key) {
+  // prefer same continent, never repeat a display value or one of the target's accepted values
+  const used = new Set(key(c).map(norm));
+  const pick = [];
+  const near = shuffle(game.pool.filter(x => x !== c && x.continent === c.continent));
+  const far = shuffle(DATA.filter(x => x !== c && (x.sovereign || settings.terr) && x.continent !== c.continent && (game.region === 'World' || x.continent === game.region)));
+  const extra = shuffle(DATA.filter(x => x !== c && x.sovereign));
+  for (const x of [...near, ...far, ...extra]) {
+    if (pick.length >= n) break;
+    const v = key(x)[0]; if (!v) continue;
+    const k = norm(v); if (used.has(k)) continue;
+    used.add(k); pick.push(x);
+  }
+  return pick;
+}
+
+function showQuestion() {
+  const g = game, c = g.qs[g.i], m = g.mode;
+  g.answered = false; g.onMapClick = null;
+  const segs = $('track').children;
+  for (let k = 0; k < segs.length; k++) segs[k].classList.toggle('now', k === g.i);
+  $('q-num').textContent = `Question ${g.i + 1} of ${g.qs.length}`;
+  $('fb').hidden = true; $('fb').innerHTML = '';
+  const showMap = !!m.map;
+  $('flagstage').hidden = !m.flag; $('flaggrid').hidden = !m.flagpick;
+  mapEl.style.visibility = (m.flag || m.flagpick) ? 'hidden' : 'visible';
+  $('zoomctl').hidden = $('maptip').hidden = !showMap;
+  if (view.md) { clearMarks(); mapEl.classList.toggle('clickable', !!m.click); }
+
+  let text = '';
+  if (m.id === 'map-name') text = 'Which country is highlighted?';
+  if (m.id === 'map-capital') text = 'What is the capital of the highlighted country?';
+  if (m.id === 'find-map') text = `Find <mark>${esc(c.name)}</mark> on the map.`;
+  if (m.id === 'flag-name') text = 'Which country has this flag?';
+  if (m.id === 'country-capital') text = `What is the capital of <mark>${esc(c.name)}</mark>?`;
+  if (m.id === 'find-flag') text = `Which one is the flag of <mark>${esc(c.name)}</mark>?`;
+  if (!c.sovereign && (m.id === 'map-name' || m.id === 'flag-name')) text += ' <span class="hint">(a territory)</span>';
+  $('q-text').innerHTML = text;
+
+  if (m.highlight) { mark(c.iso3, 'target'); ring(c.iso3); focusOn(c.iso3, g.region); }
+  else if (showMap) setView(fitBase());
+  if (m.flag) { $('bigflag').src = flagSrc(c); }
+
+  const ans = $('answer');
+  if (m.click) {
+    ans.innerHTML = `<p class="clickhint">Click the country on the map. Zoom in for small ones; tiny countries are drawn as dots.</p><button type="button" class="linkbtn" id="giveup">I don't know, show me</button>`;
+    g.onMapClick = iso => { if (!g.answered && BY[iso]) answer({ iso }); };
+    $('giveup').onclick = () => answer({ skip: true });
+  } else if (m.flagpick) {
+    const opts = shuffle([c, ...distractors(c, 5, x => [x.flag])]);
+    g.opts = opts;
+    $('flaggrid').innerHTML = opts.map((o, k) => `<button type="button" id="flagopt-${k}" data-iso="${o.iso3}" aria-label="Flag option ${k + 1}"><span class="k mono">${k + 1}</span><img src="${flagSrc(o)}" alt=""><span class="nm" hidden>${esc(o.name)}</span></button>`).join('');
+    $('flaggrid').onclick = e => { const b = e.target.closest('button'); if (b && !g.answered) answer({ iso: b.dataset.iso }); };
+    ans.innerHTML = `<p class="clickhint">Pick a flag. Number keys 1 to 6 work too.</p>`;
+  } else if (g.style === 'choice') {
+    const key = m.capital ? (x => [x.capitals[0], ...x.capitals.slice(1), ...x.capAlt]) : (x => [x.name]);
+    const opts = shuffle([c, ...distractors(c, 5, key)]);
+    g.opts = opts;
+    ans.innerHTML = `<div class="opts">${opts.map((o, k) => `<button type="button" class="opt" id="opt-${k}" data-iso="${o.iso3}"><span class="k">${k + 1}</span><span>${esc(m.capital ? o.capitals[0] : o.name)}</span></button>`).join('')}</div>`;
+    ans.querySelector('.opts').onclick = e => { const b = e.target.closest('.opt'); if (b && !g.answered) answer({ iso: b.dataset.iso }); };
+  } else {
+    ans.innerHTML = `<div class="typebox"><form id="typeform" autocomplete="off"><input id="typein" type="text" placeholder="${m.capital ? 'Type the capital' : 'Type the country'}" aria-label="Your answer" autocapitalize="words" spellcheck="false" autocomplete="off"><button class="go" type="submit">Check</button></form><button type="button" class="linkbtn" id="giveup">I don't know, show me</button></div>`;
+    $('typeform').onsubmit = e => { e.preventDefault(); const v = $('typein').value.trim(); if (v && !g.answered) answer({ text: v }); };
+    $('giveup').onclick = () => answer({ skip: true });
+    setTimeout(() => $('typein') && $('typein').focus({ preventScroll: true }), 30);
+  }
+}
+
+// check a typed answer; returns { ok, iso (what it matched), fixed (spelling we accepted) }
+function checkTyped(text, c, capital) {
+  const t = norm(text);
+  if (!t) return { ok: false };
+  const valsOf = x => capital ? [...x.capitals, ...x.capAlt] : [x.name, ...x.alt];
+  const target = valsOf(c).map(norm);
+  if (target.includes(t)) return { ok: true, iso: c.iso3 };
+  // exact hit on some other place = wrong
+  const others = DATA.filter(x => x !== c);
+  for (const x of others) if (valsOf(x).some(v => norm(v) === t)) return { ok: false, iso: x.iso3 };
+  // close spelling of the target, and not closer to anything else
+  const dT = Math.min(...target.map(v => lev(t, v)));
+  if (dT <= allowed(t.length)) {
+    const dO = Math.min(...others.map(x => Math.min(...valsOf(x).map(v => lev(t, norm(v))))));
+    if (dO > dT) return { ok: true, iso: c.iso3, fixed: true };
+  }
+  return { ok: false };
+}
+
+function answer(a) {
+  const g = game, c = g.qs[g.i], m = g.mode;
+  if (g.answered) return;
+  g.answered = true;
+  let ok = false, given = '', givenIso = null, fixed = false;
+  if (a.skip) { given = '(no answer)'; }
+  else if (a.iso) { ok = a.iso === c.iso3; givenIso = a.iso; const x = BY[a.iso]; given = m.capital ? x.capitals[0] : x.name; }
+  else { const r = checkTyped(a.text, c, !!m.capital); ok = r.ok; fixed = !!r.fixed; givenIso = r.iso || null; given = a.text; }
+  if (ok) { g.score++; g.streak++; g.bestStreak = Math.max(g.bestStreak, g.streak); } else g.streak = 0;
+  g.answers.push({ iso: c.iso3, ok, given, givenIso, fixed, skip: !!a.skip });
+  $('g-score').textContent = g.score;
+  const seg = $('track').children[g.i]; seg.classList.remove('now'); seg.classList.add(ok ? 'ok' : 'bad');
+
+  // lock inputs and mark choices
+  if (m.flagpick) {
+    for (const b of $('flaggrid').querySelectorAll('button')) {
+      b.disabled = true; b.querySelector('.nm').hidden = false;
+      if (b.dataset.iso === c.iso3) b.classList.add('right'); else if (b.dataset.iso === givenIso) b.classList.add('wrong');
+    }
+  } else if (!m.click && g.style === 'choice') {
+    for (const b of $('answer').querySelectorAll('.opt')) {
+      b.disabled = true;
+      if (b.dataset.iso === c.iso3) b.classList.add('right'); else if (b.dataset.iso === givenIso) b.classList.add('wrong'); else b.classList.add('fade');
+    }
+  } else {
+    const inp = $('typein'); if (inp) inp.disabled = true;
+    const gb = $('giveup'); if (gb) gb.hidden = true;
+    const go = $('answer').querySelector('.go'); if (go) go.disabled = true;
+  }
+
+  // show the place on the map
+  if (m.flag && view.md) { $('flagstage').hidden = true; mapEl.style.visibility = 'visible'; $('zoomctl').hidden = $('maptip').hidden = false; }
+  if (view.md && (m.map || m.flag)) {
+    clearMarks();
+    if (m.click && givenIso && !ok) mark(givenIso, 'wrong');
+    mark(c.iso3, 'right'); ring(c.iso3, true);
+    if (view.md.meta[c.iso3]) focusOn(c.iso3, g.region);
+  }
+
+  // feedback card
+  const cap = c.capitals.join(', ');
+  const verdict = ok ? (fixed ? 'Correct · close enough' : 'Correct') : a.skip ? 'Here it is' : 'Not quite';
+  let line = '';
+  const capLine = `<b>${esc(c.capitals[0] || '')}</b> is the capital of <b>${esc(c.name)}</b>.`;
+  if (m.capital) {
+    line = ok ? capLine + (fixed ? ` We read your answer as ${esc(c.capitals[0])}.` : '') : (a.skip ? capLine : `You said ${esc(given)}. ${capLine}`);
+    if (c.capitals.length > 1) line += ` It has ${c.capitals.length} capitals: ${esc(cap)}.`;
+  } else if (m.click) {
+    line = ok ? `That's <b>${esc(c.name)}</b>.` : a.skip ? `<b>${esc(c.name)}</b> is shown in green.` : `You clicked <b>${esc(given)}</b>. <b>${esc(c.name)}</b> is shown in green.`;
+  } else {
+    line = ok ? `It's <b>${esc(c.name)}</b>.` + (fixed ? ` (spelled ${esc(c.name)})` : '') : a.skip ? `It's <b>${esc(c.name)}</b>.` : `You said ${esc(given)}. It's <b>${esc(c.name)}</b>.`;
+  }
+  const last = g.i === g.qs.length - 1;
+  const terr = !c.sovereign && c.parent ? `<dt>Status</dt><dd>${esc(c.status)} (${esc(c.parent)})</dd>` : '';
+  $('fb').className = 'feedback ' + (ok ? 'ok' : 'bad');
+  $('fb').innerHTML = `
+    <div class="verdict">${ok ? '✓' : '✗'} ${verdict}</div>
+    <p>${line}</p>
+    <div class="fact"><img src="${flagSrc(c)}" alt="Flag of ${esc(c.name)}">
+      <dl><dt>Country</dt><dd>${esc(c.name)}</dd><dt>Capital</dt><dd>${esc(cap || '—')}</dd><dt>Continent</dt><dd>${esc(c.continent)}</dd>${terr}${c.population ? `<dt>People</dt><dd>${fmtPop(c.population)}</dd>` : ''}<dt>Position</dt><dd class="mono">${fmtCoord(c.latlng)}</dd></dl></div>
+    <button class="primary next" id="next" type="button">${last ? 'See results' : 'Next question'}</button>
+    <p class="keys">Press Enter to continue.</p>`;
+  $('fb').hidden = false;
+  $('next').onclick = next;
+  setTimeout(() => { $('next').focus({ preventScroll: true }); if (matchMedia('(max-width: 860px)').matches) $('fb').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }); }, 40);
+}
+
+function next() {
+  if (!game || !game.answered) return;
+  game.i++;
+  if (game.i >= game.qs.length) return showResults();
+  showQuestion();
+}
+
+addEventListener('keydown', e => {
+  if (!game || $('game').hidden) return;
+  if (e.key === 'Enter' && game.answered && document.activeElement?.id !== 'next') { e.preventDefault(); next(); return; }
+  if (!game.answered && /^[1-6]$/.test(e.key) && document.activeElement?.tagName !== 'INPUT') {
+    const o = game.opts && game.opts[+e.key - 1];
+    if (o && (game.mode.flagpick || (!game.mode.click && game.style === 'choice'))) answer({ iso: o.iso3 });
+  }
+});
+$('quit').addEventListener('click', () => { game = null; $('game').hidden = true; $('setup').hidden = false; renderSetup(); scrollTo(0, 0); });
+
+// ---------------------------------------------------------------- results
+function showResults() {
+  const g = game, n = g.qs.length, s = g.score, pct = s / n;
+  $('game').hidden = true; $('results').hidden = false; scrollTo(0, 0);
+  $('r-score').innerHTML = `${s}<small>/${n}</small>`;
+  $('r-label').textContent = `${g.mode.title} · ${g.region}${g.practice ? ' · practice' : ''}`;
+  $('r-title').textContent = pct === 1 ? 'A perfect round.' : pct >= .8 ? 'Excellent navigating.' : pct >= .6 ? 'Good round.' : pct >= .4 ? 'Getting there.' : 'Every explorer starts somewhere.';
+  let bestTxt = '';
+  if (!g.practice) {
+    const prev = store.get(bestKey(), null);
+    if (prev == null || s > prev) { store.set(bestKey(), s); bestTxt = prev == null ? 'First score saved for this game.' : `New best, up from ${prev}.`; }
+    else bestTxt = `Your best here is ${prev}/${n}.`;
+  }
+  const missed = g.answers.filter(a => !a.ok);
+  $('r-sub').textContent = (missed.length ? `${missed.length} to review below. ` : 'Nothing to review. ') + bestTxt;
+  $('r-stats').innerHTML = `
+    <div><span class="label">Accuracy</span><b class="mono">${Math.round(pct * 100)}%</b></div>
+    <div><span class="label">Best streak</span><b class="mono">${g.bestStreak}</b></div>
+    <div><span class="label">Skipped</span><b class="mono">${g.answers.filter(a => a.skip).length}</b></div>`;
+  $('r-list').innerHTML = g.answers.map((a, k) => {
+    const c = BY[a.iso], m = g.mode;
+    const right = m.capital ? c.capitals[0] : c.name;
+    const sub = m.capital ? `capital of ${c.name}` : m.id === 'flag-name' ? 'from its flag' : m.id === 'find-map' ? 'on the map' : m.id === 'find-flag' ? 'pick the flag' : 'highlighted on the map';
+    const ans = a.ok ? `✓ ${esc(a.fixed ? a.given : right)}` : `✗ ${esc(a.given)}`;
+    return `<li class="${a.ok ? 'ok' : 'bad'}"><span class="n mono">${k + 1}</span><img src="${flagSrc(c)}" alt=""><div class="q"><b>${esc(right)}</b><span>${esc(sub)}</span></div><div class="a">${ans}${a.ok ? '' : `<span><br>Answer: ${esc(right)}</span>`}</div></li>`;
+  }).join('');
+  $('r-missed').hidden = !missed.length;
+  $('r-missed').onclick = () => startRound(missed.map(a => a.iso));
+}
+$('r-again').addEventListener('click', () => startRound());
+$('r-change').addEventListener('click', () => { game = null; $('results').hidden = true; $('setup').hidden = false; renderSetup(); scrollTo(0, 0); });
+
+// ---------------------------------------------------------------- boot
+(async () => {
+  try {
+    const r = await fetch('game-data.json');
+    if (!r.ok) throw new Error('data');
+    DATA = await r.json();
+    DATA.sort((a, b) => a.name.localeCompare(b.name));
+    BY = Object.fromEntries(DATA.map(c => [c.iso3, c]));
+    renderSetup();
+    $('loading').hidden = true;
+    const md = await loadMap('World');
+    const sheet = document.createElementNS(SVGNS, 'svg');
+    sheet.setAttribute('viewBox', `0 0 ${md.w} ${md.h}`);
+    sheet.classList.add('map');
+    drawMap(sheet, md, {});
+    $('sheet').prepend(sheet);
+    loadMap(settings.region).catch(() => {});
+  } catch (err) {
+    $('loading').textContent = 'The atlas data did not load. Reload the page to try again.';
+  }
+})();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+</script>
+</body>
+</html>
