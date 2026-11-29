@@ -413,15 +413,17 @@ const MODES = [
   { id: 'country-capital', title: 'Capital of…', desc: 'We name a country. What is its capital?', map: true, highlight: true, capital: true, typed: true, icon: 'city' },
   { id: 'find-flag', title: 'Pick the flag', desc: 'We name a country. Pick its flag out of six.', flagpick: true, typed: false, icon: 'flags' },
 ];
-const REGIONS = ['World', 'Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
+const REGIONS = ['World', 'All continental', 'All islands', 'Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
+// worldwide areas use the world map; continents have their own
+const isWorldwide = r => r === 'World' || r === 'All continental' || r === 'All islands';
+const inArea = (c, r) => r === 'World' ? true : r === 'All continental' ? !c.island : r === 'All islands' ? c.island : c.continent === r;
+const mapName = r => isWorldwide(r) ? 'World' : r;
 const ROUND = 15;
 const LEVELS = [
   { id: 'easy', title: 'Easy', desc: 'The best-known countries: big, populous or famous.' },
   { id: 'medium', title: 'Medium', desc: 'Well-known and fairly well-known countries.' },
   { id: 'hard', title: 'Hard', desc: 'All countries except the easiest ones.' },
   { id: 'expert', title: 'Expert', desc: 'The least-known countries plus territories like Aruba, Réunion or the Faroe Islands.', terr: true },
-  { id: 'continental', title: 'Continental', desc: 'Countries on the mainland, no island nations.' },
-  { id: 'islands', title: 'Islands', desc: 'Island nations and island territories, from Japan to Tuvalu.', terr: true },
   { id: 'all', title: 'All', desc: 'Every country and territory.', terr: true },
 ];
 const ICONS = {
@@ -475,6 +477,7 @@ async function loadMap(region) {
 
 // ---------------------------------------------------------------- settings
 const settings = Object.assign({ mode: 'map-name', region: 'World', style: 'choice', level: 'medium' }, store.get('settings', {}));
+if (settings.level === 'continental' || settings.level === 'islands') { settings.region = settings.level === 'islands' ? 'All islands' : 'All continental'; settings.level = 'all'; }
 if (!LEVELS.some(l => l.id === settings.level)) settings.level = 'medium';
 if (!MODES.some(m => m.id === settings.mode)) settings.mode = 'map-name';
 if (!REGIONS.includes(settings.region)) settings.region = 'World';
@@ -485,7 +488,7 @@ function levelOf(id) { return LEVELS.find(l => l.id === id); }
 // Countries in an area for a difficulty level. Easy/medium/hard/expert use the fame ranking
 // within the area, with at least 15 places so a full round is possible where the area allows.
 function levelSet(region, level) {
-  const area = DATA.filter(c => region === 'World' || c.continent === region);
+  const area = DATA.filter(c => inArea(c, region));
   const sov = area.filter(c => c.sovereign).sort((a, b) => b.fame - a.fame);
   const n = sov.length, size = f => Math.min(n, Math.max(ROUND, Math.round(f * n)));
   let out;
@@ -493,8 +496,6 @@ function levelSet(region, level) {
   else if (level === 'medium') out = sov.slice(0, size(.6));
   else if (level === 'hard') out = sov.slice(n - size(.7));
   else if (level === 'expert') out = [...sov.slice(n - size(.35)), ...area.filter(c => !c.sovereign)];
-  else if (level === 'continental') out = sov.filter(c => !c.island);
-  else if (level === 'islands') out = area.filter(c => c.island);
   else out = area;
   return new Set(out.map(c => c.iso3));
 }
@@ -560,7 +561,7 @@ function drawMap(svg, md, opts = {}) {
   for (const [iso, d] of md.paths) {
     const c = BY[iso];
     if (!c) { h += `<path class="x" d="${d}"/>`; continue; }
-    const out = region && region !== 'World' && c.continent !== region;
+    const out = region && !inArea(c, region);
     const pool = opts.pool && opts.pool.has(iso);
     h += `<path class="c${out ? ' out' : ''}" data-iso="${iso}"${pool ? ' data-pool=""' : ''} d="${d}"/>`;
   }
@@ -624,7 +625,7 @@ function focusOn(iso, region) {
   const bw = Math.max(m[4] - m[2], 1), bh = Math.max(m[5] - m[3], 1);
   const ar = f.w / f.h;
   let w = Math.max(bw * 3.2, bh * 3.2 * ar);
-  const minW = view.base.w / (region === 'World' ? 4.5 : 3.2);
+  const minW = view.base.w / (isWorldwide(region) ? 4.5 : 3.2);
   w = Math.min(Math.max(w, minW), f.w);
   const h = w / ar;
   const cx = (m[2] + m[4]) / 2, cy = (m[3] + m[5]) / 2;
@@ -724,7 +725,7 @@ async function startRound(onlyIsos) {
   const region = settings.region;
   const style = mode.typed ? settings.style : (mode.click ? 'click' : 'pick');
   let md = null;
-  if (mode.map || mode.flag || mode.capital) md = await loadMap(region);
+  if (mode.map || mode.flag || mode.capital) md = await loadMap(mapName(region));
   const level = levelOf(settings.level);
   const pool = eligible(mode, region, level.id, mode.map ? md : null);
   let qs = onlyIsos ? onlyIsos.map(i => BY[i]).filter(Boolean) : shuffle(pool).slice(0, ROUND);
@@ -748,7 +749,7 @@ function distractors(c, n, key) {
   const used = new Set(key(c).map(norm));
   const pick = [];
   const near = shuffle(game.pool.filter(x => x !== c && x.continent === c.continent));
-  const far = shuffle(DATA.filter(x => x !== c && (x.sovereign || game.level.terr) && x.continent !== c.continent && (game.region === 'World' || x.continent === game.region)));
+  const far = shuffle(DATA.filter(x => x !== c && (x.sovereign || game.level.terr) && x.continent !== c.continent && inArea(x, game.region)));
   const extra = shuffle(DATA.filter(x => x !== c && x.sovereign));
   for (const x of [...near, ...far, ...extra]) {
     if (pick.length >= n) break;
@@ -962,7 +963,7 @@ $('r-change').addEventListener('click', () => { game = null; $('results').hidden
     sheet.classList.add('map');
     drawMap(sheet, md, {});
     $('sheet').prepend(sheet);
-    loadMap(settings.region).catch(() => {});
+    loadMap(mapName(settings.region)).catch(() => {});
   } catch (err) {
     $('loading').textContent = 'The atlas data did not load. Reload the page to try again.';
   }

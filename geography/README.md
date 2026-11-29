@@ -1,6 +1,6 @@
 # Cool2r Geography (game v1)
 
-A browser quiz built on `../country-db`. Six games, seven play areas (World and six continents), "choose from 6" or "type the answer", 15 questions per round, feedback after every question and a review at the end. Best scores are kept in the browser.
+A browser quiz built on `../country-db`. Six games, nine play areas (World, All continental, All islands and six continents), five difficulty levels, "choose from 6" or "type the answer", 15 questions per round, feedback after every question and a review at the end. Best scores are kept in the browser.
 
 ## Games
 | Game | Shown | Answer |
@@ -21,11 +21,11 @@ Easy, Medium, Hard and Expert use a "how well known" ranking (`fame` in game-dat
 | Medium | top 60% |
 | Hard | bottom 70% (drops the easiest) |
 | Expert | bottom 35% plus all territories |
-| Continental | sovereign states that are not island nations (Australia counts as continental) |
-| Islands | island nations and island territories |
 | All | every sovereign state and territory |
 
-Small areas overlap: South America has 12 states, so most levels give the same set there, and some combinations are tiny (Oceania has one continental state).
+Play areas: World, All continental (places that are not islands; Australia counts as continental), All islands (island nations and island territories), and the six continents. The two worldwide areas use the world map with everything outside the area greyed out.
+
+Small areas overlap: South America has 12 states, so most levels give the same set there, and Oceania's levels are nearly the same.
 
 ## Choices made
 - Countries too small to see or click are drawn as dots (also Tuvalu, which has no shape in the map data). Somaliland and Northern Cyprus are drawn as part of Somalia and Cyprus.
